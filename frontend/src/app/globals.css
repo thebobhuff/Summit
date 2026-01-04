@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  /* Summit Brand Colors */
+  --color-black: #000000;
+  --color-prussian-blue: #14213d;
+  --color-orange: #fca311;
+  --color-alabaster-grey: #e5e5e5;
+  --color-white: #ffffff;
+
+  /* Semantic Colors - Light Mode */
+  --background: #f5f5f5;
+  --foreground: #14213d;
+  --primary: #14213d;
+  --primary-foreground: #ffffff;
+  --accent: #fca311;
+  --accent-foreground: #14213d;
+  --muted: #e5e5e5;
+  --muted-foreground: #6d6d6d;
+  --border: #d4d4d4;
+  --ring: #fca311;
+  --card: #ffffff;
+  --card-foreground: #14213d;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+.dark {
+  /* Semantic Colors - Dark Mode */
+  --background: #14213d;
+  --foreground: #ffffff;
+  --primary: #fca311;
+  --primary-foreground: #14213d;
+  --accent: #fca311;
+  --accent-foreground: #14213d;
+  --muted: #293d63;
+  --muted-foreground: #ccd7eb;
+  --border: #2e4777;
+  --ring: #fca311;
+  --card: #1d2f52;
+  --card-foreground: #ffffff;
+}
+
+.synthwave {
+  /* Semantic Colors - Synthwave Mode */
+  --background: #2b213a;
+  --foreground: #fff0f5;
+  --primary: #ff71ce;
+  --primary-foreground: #2b213a;
+  --accent: #01cdfe;
+  --accent-foreground: #2b213a;
+  --muted: #463a5c;
+  --muted-foreground: #b967ff;
+  --border: #b967ff;
+  --ring: #05ffa1;
+  --card: #241b2f;
+  --card-foreground: #fff0f5;
+}
+
+.matrix {
+  /* Semantic Colors - Matrix Mode */
+  --background: #000000;
+  --foreground: #00ff41;
+  --primary: #008f11;
+  --primary-foreground: #000000;
+  --accent: #003b00;
+  --accent-foreground: #00ff41;
+  --muted: #001a00;
+  --muted-foreground: #008f11;
+  --border: #003b00;
+  --ring: #00ff41;
+  --card: #000d00;
+  --card-foreground: #00ff41;
+  --font-sans: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Smooth transitions for theme changes */
+* {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}

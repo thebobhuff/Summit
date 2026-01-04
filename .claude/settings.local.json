@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "Bash(npx supabase status)",
+      "Bash(npx supabase login)",
+      "Bash(ls:*)",
+      "Bash(python apply_migrations.py:*)",
+      "Bash(python3:*)",
+      "Bash(.venv/Scripts/python.exe:*)",
+      "Bash(backend/.venv/Scripts/python.exe:*)",
+      "Bash(curl:*)",
+      "Bash(cat:*)",
+      "Bash(git fetch:*)"
+    ]
+  }
+}

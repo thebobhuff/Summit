@@ -1,0 +1,1277 @@
+openapi: 3.1.0
+info:
+  title: Summit API
+  description: Executive AI Productivity Suite API
+  version: 1.0.0
+  contact:
+    name: Summit Team
+
+servers:
+  - url: https://api.summit.app/v1
+    description: Production
+  - url: http://localhost:8000/v1
+    description: Development
+
+tags:
+  - name: Auth
+    description: Authentication and token management
+  - name: Briefing
+    description: Dashboard briefing data
+  - name: Emails
+    description: Email management and triage
+  - name: Tasks
+    description: Task management
+  - name: Calendar
+    description: Calendar integration
+  - name: Intelligence
+    description: News feed and dossiers
+
+paths:
+  # Auth
+  /auth/google:
+    get:
+      tags: [Auth]
+      summary: Initiate Google OAuth flow
+      operationId: initiateGoogleAuth
+      responses:
+        '302':
+          description: Redirect to Google OAuth consent
+
+  /auth/google/callback:
+    get:
+      tags: [Auth]
+      summary: Handle Google OAuth callback
+      operationId: handleGoogleCallback
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to dashboard with session
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      operationId: refreshToken
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout and revoke tokens
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Logged out successfully
+
+  # Briefing
+  /briefing:
+    get:
+      tags: [Briefing]
+      summary: Get daily briefing data
+      operationId: getBriefing
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Briefing data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Briefing'
+
+  /briefing/next-meeting:
+    get:
+      tags: [Briefing]
+      summary: Get next upcoming meeting
+      operationId: getNextMeeting
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Next meeting details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meeting'
+        '404':
+          description: No upcoming meetings
+
+  # Emails
+  /emails:
+    get:
+      tags: [Emails]
+      summary: List emails
+      operationId: listEmails
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [FOCUS, REVIEW, JUNK]
+        - name: is_read
+          in: query
+          schema:
+            type: boolean
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 100
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List of emails
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailList'
+
+  /emails/{emailId}:
+    get:
+      tags: [Emails]
+      summary: Get email details
+      operationId: getEmail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: emailId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Email details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Email'
+        '404':
+          description: Email not found
+
+    patch:
+      tags: [Emails]
+      summary: Update email (category, read status)
+      operationId: updateEmail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: emailId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailUpdate'
+      responses:
+        '200':
+          description: Email updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Email'
+
+  /emails/{emailId}/archive:
+    post:
+      tags: [Emails]
+      summary: Archive email
+      operationId: archiveEmail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: emailId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Email archived
+
+  /emails/{emailId}/draft:
+    post:
+      tags: [Emails]
+      summary: Generate AI draft reply
+      operationId: generateDraft
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: emailId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftRequest'
+      responses:
+        '200':
+          description: Generated draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DraftResponse'
+
+  /emails/send:
+    post:
+      tags: [Emails]
+      summary: Send email
+      operationId: sendEmail
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailRequest'
+      responses:
+        '200':
+          description: Email sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailResponse'
+
+  /emails/sync:
+    post:
+      tags: [Emails]
+      summary: Trigger email sync
+      operationId: syncEmails
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                full_sync:
+                  type: boolean
+                  default: false
+      responses:
+        '202':
+          description: Sync initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sync_id:
+                    type: string
+
+  /emails/{emailId}/context:
+    get:
+      tags: [Emails]
+      summary: Get contextual sidebar data
+      operationId: getEmailContext
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: emailId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Context data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailContext'
+
+  # Tasks
+  /tasks:
+    get:
+      tags: [Tasks]
+      summary: List tasks
+      operationId: listTasks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [todo, in_progress, done, waiting]
+        - name: priority
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
+      responses:
+        '200':
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+
+    post:
+      tags: [Tasks]
+      summary: Create task
+      operationId: createTask
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+  /tasks/{taskId}:
+    get:
+      tags: [Tasks]
+      summary: Get task details
+      operationId: getTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+    patch:
+      tags: [Tasks]
+      summary: Update task
+      operationId: updateTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+    delete:
+      tags: [Tasks]
+      summary: Delete task
+      operationId: deleteTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Task deleted
+
+  /tasks/{taskId}/block-time:
+    post:
+      tags: [Tasks]
+      summary: Block calendar time for task
+      operationId: blockTimeForTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockTimeRequest'
+      responses:
+        '201':
+          description: Calendar event created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meeting'
+
+  /tasks/{taskId}/delegate:
+    post:
+      tags: [Tasks]
+      summary: Delegate task via email
+      operationId: delegateTask
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegateRequest'
+      responses:
+        '200':
+          description: Task delegated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+
+  /tasks/reorder:
+    post:
+      tags: [Tasks]
+      summary: Reorder tasks (drag and drop)
+      operationId: reorderTasks
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReorderRequest'
+      responses:
+        '204':
+          description: Tasks reordered
+
+  # Calendar
+  /calendar/events:
+    get:
+      tags: [Calendar]
+      summary: List calendar events
+      operationId: listEvents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: start
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+        - name: end
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: List of events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingList'
+
+  /calendar/conflicts:
+    get:
+      tags: [Calendar]
+      summary: Get calendar conflicts
+      operationId: getConflicts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of conflicts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conflict'
+
+  /calendar/sync:
+    post:
+      tags: [Calendar]
+      summary: Trigger calendar sync
+      operationId: syncCalendar
+      security:
+        - bearerAuth: []
+      responses:
+        '202':
+          description: Sync initiated
+
+  # Intelligence
+  /intelligence/feed:
+    get:
+      tags: [Intelligence]
+      summary: Get news and insights feed
+      operationId: getIntelligenceFeed
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Intelligence feed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntelligenceFeed'
+
+  /intelligence/dossier/{meetingId}:
+    get:
+      tags: [Intelligence]
+      summary: Get meeting dossier
+      operationId: getMeetingDossier
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: meetingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Meeting dossier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dossier'
+        '404':
+          description: Dossier not available
+
+  # User Profile
+  /user/profile:
+    get:
+      tags: [User]
+      summary: Get user profile
+      operationId: getUserProfile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+    patch:
+      tags: [User]
+      summary: Update user profile
+      operationId: updateUserProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdate'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+
+  # Command Bar
+  /command:
+    post:
+      tags: [Command]
+      summary: Execute AI command
+      operationId: executeCommand
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandRequest'
+      responses:
+        '200':
+          description: Command result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # Auth
+    TokenResponse:
+      type: object
+      required: [access_token, expires_at]
+      properties:
+        access_token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+
+    # Briefing
+    Briefing:
+      type: object
+      required: [greeting, urgent_emails, today_meetings, conflicts]
+      properties:
+        greeting:
+          type: string
+          example: "Good morning, Alex"
+        urgent_emails:
+          type: integer
+        unread_emails:
+          type: integer
+        today_meetings:
+          type: integer
+        conflicts:
+          type: integer
+        next_meeting:
+          $ref: '#/components/schemas/Meeting'
+        inbox_stats:
+          $ref: '#/components/schemas/InboxStats'
+
+    InboxStats:
+      type: object
+      properties:
+        focus_count:
+          type: integer
+        review_count:
+          type: integer
+        junk_count:
+          type: integer
+
+    # Email
+    Email:
+      type: object
+      required: [id, from_address, subject, received_at, category]
+      properties:
+        id:
+          type: string
+          format: uuid
+        gmail_id:
+          type: string
+        thread_id:
+          type: string
+        from_address:
+          type: string
+          format: email
+        from_name:
+          type: string
+        to_addresses:
+          type: array
+          items:
+            type: string
+            format: email
+        cc_addresses:
+          type: array
+          items:
+            type: string
+            format: email
+        subject:
+          type: string
+        snippet:
+          type: string
+        body_text:
+          type: string
+        body_html:
+          type: string
+        received_at:
+          type: string
+          format: date-time
+        is_read:
+          type: boolean
+        is_starred:
+          type: boolean
+        is_archived:
+          type: boolean
+        category:
+          type: string
+          enum: [FOCUS, REVIEW, JUNK]
+        category_confidence:
+          type: number
+        has_attachments:
+          type: boolean
+        attachment_count:
+          type: integer
+
+    EmailList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Email'
+        next_cursor:
+          type: string
+        total_count:
+          type: integer
+
+    EmailUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [FOCUS, REVIEW, JUNK]
+        is_read:
+          type: boolean
+        is_starred:
+          type: boolean
+
+    EmailContext:
+      type: object
+      properties:
+        sender_profile:
+          $ref: '#/components/schemas/ContactProfile'
+        recent_interactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interaction'
+        related_documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+
+    ContactProfile:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        is_vip:
+          type: boolean
+        total_emails:
+          type: integer
+        last_contact:
+          type: string
+          format: date-time
+
+    Interaction:
+      type: object
+      properties:
+        type:
+          type: string
+        summary:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        mime_type:
+          type: string
+        web_view_link:
+          type: string
+          format: uri
+
+    DraftRequest:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          example: "Reply positively and mention next steps"
+        include_attachments:
+          type: boolean
+          default: false
+
+    DraftResponse:
+      type: object
+      required: [draft]
+      properties:
+        draft:
+          type: string
+        suggested_attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+
+    SendEmailRequest:
+      type: object
+      required: [to, subject, body]
+      properties:
+        to:
+          type: array
+          items:
+            type: string
+            format: email
+        cc:
+          type: array
+          items:
+            type: string
+            format: email
+        subject:
+          type: string
+        body:
+          type: string
+        reply_to_id:
+          type: string
+          format: uuid
+        attachment_ids:
+          type: array
+          items:
+            type: string
+
+    SendEmailResponse:
+      type: object
+      properties:
+        email_id:
+          type: string
+          format: uuid
+        gmail_id:
+          type: string
+
+    # Task
+    Task:
+      type: object
+      required: [id, title, status, priority]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, done, waiting]
+        priority:
+          type: integer
+          minimum: 1
+          maximum: 5
+        due_date:
+          type: string
+          format: date
+        due_time:
+          type: string
+          format: time
+        source:
+          type: string
+          enum: [manual, email, meeting]
+        source_email_id:
+          type: string
+          format: uuid
+        source_meeting_id:
+          type: string
+          format: uuid
+        delegated_to:
+          type: string
+          format: email
+        delegated_at:
+          type: string
+          format: date-time
+        calendar_event_id:
+          type: string
+        position:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    TaskList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+
+    TaskCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        priority:
+          type: integer
+          minimum: 1
+          maximum: 5
+          default: 3
+        due_date:
+          type: string
+          format: date
+        due_time:
+          type: string
+          format: time
+        source_email_id:
+          type: string
+          format: uuid
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [todo, in_progress, done, waiting]
+        priority:
+          type: integer
+          minimum: 1
+          maximum: 5
+        due_date:
+          type: string
+          format: date
+        due_time:
+          type: string
+          format: time
+
+    BlockTimeRequest:
+      type: object
+      required: [start_time, duration_minutes]
+      properties:
+        start_time:
+          type: string
+          format: date-time
+        duration_minutes:
+          type: integer
+          minimum: 15
+          maximum: 480
+
+    DelegateRequest:
+      type: object
+      required: [to_email]
+      properties:
+        to_email:
+          type: string
+          format: email
+        message:
+          type: string
+
+    ReorderRequest:
+      type: object
+      required: [task_ids]
+      properties:
+        task_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
+    # Calendar
+    Meeting:
+      type: object
+      required: [id, title, start_time, end_time]
+      properties:
+        id:
+          type: string
+          format: uuid
+        google_event_id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        location:
+          type: string
+        meeting_link:
+          type: string
+          format: uri
+        start_time:
+          type: string
+          format: date-time
+        end_time:
+          type: string
+          format: date-time
+        is_all_day:
+          type: boolean
+        attendees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attendee'
+        status:
+          type: string
+          enum: [confirmed, tentative, cancelled]
+        has_conflict:
+          type: boolean
+        time_until:
+          type: string
+          description: Human-readable time until meeting
+
+    MeetingList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Meeting'
+
+    Attendee:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        response_status:
+          type: string
+          enum: [accepted, declined, tentative, needsAction]
+
+    Conflict:
+      type: object
+      properties:
+        meetings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Meeting'
+        overlap_start:
+          type: string
+          format: date-time
+        overlap_end:
+          type: string
+          format: date-time
+
+    # Intelligence
+    IntelligenceFeed:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightItem'
+        next_cursor:
+          type: string
+
+    InsightItem:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [news, competitor, dossier]
+        title:
+          type: string
+        summary:
+          type: string
+        source_url:
+          type: string
+          format: uri
+        relevance_score:
+          type: number
+        published_at:
+          type: string
+          format: date-time
+        related_meeting_id:
+          type: string
+          format: uuid
+
+    Dossier:
+      type: object
+      required: [meeting_id, content]
+      properties:
+        meeting_id:
+          type: string
+          format: uuid
+        generated_at:
+          type: string
+          format: date-time
+        content:
+          type: object
+          properties:
+            summary:
+              type: string
+            attendee_profiles:
+              type: array
+              items:
+                $ref: '#/components/schemas/ContactProfile'
+            talking_points:
+              type: array
+              items:
+                type: string
+            recent_context:
+              type: array
+              items:
+                type: string
+
+    # User
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        display_name:
+          type: string
+        avatar_url:
+          type: string
+          format: uri
+        timezone:
+          type: string
+        work_hours_start:
+          type: string
+          format: time
+        work_hours_end:
+          type: string
+          format: time
+        tone_preference:
+          type: string
+          enum: [professional, friendly, concise, formal]
+        vip_senders:
+          type: array
+          items:
+            type: string
+            format: email
+        onboarding_completed:
+          type: boolean
+
+    UserProfileUpdate:
+      type: object
+      properties:
+        display_name:
+          type: string
+        timezone:
+          type: string
+        work_hours_start:
+          type: string
+          format: time
+        work_hours_end:
+          type: string
+          format: time
+        tone_preference:
+          type: string
+          enum: [professional, friendly, concise, formal]
+        vip_senders:
+          type: array
+          items:
+            type: string
+            format: email
+
+    # Command
+    CommandRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          example: "Find the Q3 deck and attach it to my next email"
+        context:
+          type: object
+          properties:
+            current_email_id:
+              type: string
+              format: uuid
+            current_task_id:
+              type: string
+              format: uuid
+
+    CommandResponse:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [search, draft, create_task, navigate, unknown]
+        result:
+          type: object
+        message:
+          type: string

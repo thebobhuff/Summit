@@ -1,0 +1,10 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Maskable icon needs safe area padding (10% each side = 51.2px) -->
+  <!-- Content area: 409.6x409.6 centered -->
+  <rect width="512" height="512" fill="#14213d"/>
+  <g transform="translate(51.2, 51.2) scale(0.8)">
+    <path d="M144 208L256 320L368 208" stroke="#fca311" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M256 128V320" stroke="#fca311" stroke-width="32" stroke-linecap="round"/>
+    <rect x="128" y="352" width="256" height="32" rx="16" fill="#fca311"/>
+  </g>
+</svg>
